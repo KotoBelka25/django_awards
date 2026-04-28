@@ -1,0 +1,475 @@
+{% extends 'awards/base.html' %}
+
+{% block title %}Главная - Генератор наградной документации{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    
+    .section-title {
+        font-size: 1.2em;
+        color: #667eea;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #667eea;
+    }
+    
+    .templates-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .template-card {
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        padding: 15px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+        background: white;
+    }
+    
+    .template-card:hover {
+        border-color: #667eea;
+        transform: translateY(-2px);
+    }
+    
+    .template-card.selected {
+        border-color: #667eea;
+        background: #f0f4ff;
+    }
+    
+    .template-name {
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 5px;
+    }
+    
+    .template-type {
+        font-size: 0.85em;
+        color: #999;
+    }
+    
+    .delete-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #ff4444;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 25px;
+        height: 25px;
+        cursor: pointer;
+    }
+    
+    .upload-area {
+        border: 2px dashed #ccc;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 20px;
+        transition: all 0.3s ease;
+    }
+    
+    .upload-area:hover {
+        border-color: #667eea;
+        background: #f0f4ff;
+    }
+    
+    .upload-label {
+        color: #667eea;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    
+    .document-types {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .type-btn {
+        padding: 10px 20px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        background: white;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .type-btn.selected {
+        border-color: #667eea;
+        background: #f0f4ff;
+        color: #667eea;
+        font-weight: bold;
+    }
+    
+    .btn {
+        background: linear-gradient(135deg, #667eea 0%, #4e99df 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: bold;
+    }
+    
+    .btn:hover {
+        transform: translateY(-2px);
+    }
+    
+    .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .btn-upload {
+        margin-top: 10px;
+        width: 100%;
+    }
+    
+    .message {
+        padding: 10px;
+        border-radius: 5px;
+        margin-top: 10px;
+        display: none;
+    }
+    
+    .message.success {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .message.error {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .loading {
+        display: none;
+        text-align: center;
+        margin-top: 20px;
+    }
+    
+    .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #999;
+        grid-column: 1 / -1;
+    }
+    
+    .template-input-group {
+        margin: 10px 0;
+    }
+    
+    .template-input-group input[type="text"] {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="section-title">1. Выберите тип документа</div>
+    <div class="document-types">
+        <button class="type-btn" data-type="gramota">Грамота</button>
+        <button class="type-btn" data-type="diploma">Диплом</button>
+        <button class="type-btn" data-type="thankyou">Благодарственное письмо</button>
+        <button class="type-btn" data-type="certificate">Сертификат</button>
+    </div>
+    
+    <div class="section-title">2. Выберите шаблон</div>
+    <div id="templates-container" class="templates-grid">
+        <div class="empty-state">Загрузка шаблонов...</div>
+    </div>
+    
+    <div class="section-title">3. Загрузить новый шаблон</div>
+    <div class="upload-area">
+        <div class="upload-label" onclick="document.getElementById('template-file').click()">
+            📁 Нажмите для выбора файла .docx
+        </div>
+        <input type="file" id="template-file" accept=".docx" style="display:none">
+        <div class="template-input-group">
+            <input type="text" id="template-name" placeholder="Название шаблона (например, Грамота для учителей)">
+        </div>
+        <button id="upload-template-btn" class="btn btn-upload">📤 Загрузить шаблон</button>
+    </div>
+    
+    <div class="section-title">4. Загрузите Excel с данными</div>
+    <div class="upload-area">
+        <div class="upload-label" onclick="document.getElementById('excel-file').click()">
+            📊 Нажмите для выбора файла .xlsx или .xls
+        </div>
+        <input type="file" id="excel-file" accept=".xlsx,.xls" style="display:none">
+    </div>
+    
+    <button id="generate-btn" class="btn" disabled>Сгенерировать документы</button>
+    
+    <div id="message" class="message"></div>
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <p>Генерация документов...</p>
+    </div>
+</div>
+
+<script>
+    let selectedTemplateId = null;
+    let selectedType = 'gramota';
+    let excelFile = null;
+    
+    // Выбор типа документа
+    document.querySelectorAll('.type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedType = btn.dataset.type;
+        });
+    });
+    
+    // Получение CSRF токена
+    function getCsrfToken() {
+        return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    }
+    
+    // Загрузка списка шаблонов
+    async function loadTemplates() {
+        const container = document.getElementById('templates-container');
+        container.innerHTML = '<div class="empty-state">Загрузка...</div>';
+        
+        try {
+            const response = await fetch('/api/templates/');
+            const templates = await response.json();
+            
+            if (!templates || templates.length === 0) {
+                container.innerHTML = '<div class="empty-state">📂 Нет загруженных шаблонов</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            templates.forEach(template => {
+                const card = document.createElement('div');
+                card.className = 'template-card';
+                card.dataset.id = template.id;
+                card.innerHTML = `
+                    <div class="template-name">${escapeHtml(template.name)}</div>
+                    <div class="template-type">${template.document_type || 'Общий'}</div>
+                    <button class="delete-btn" data-id="${template.id}">×</button>
+                `;
+                
+                card.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('delete-btn')) return;
+                    document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                    selectedTemplateId = template.id;
+                    checkReady();
+                });
+                
+                card.querySelector('.delete-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteTemplate(template.id);
+                });
+                
+                container.appendChild(card);
+            });
+        } catch (error) {
+            console.error('Ошибка:', error);
+            container.innerHTML = '<div class="empty-state">❌ Ошибка загрузки</div>';
+        }
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Удаление шаблона
+    async function deleteTemplate(id) {
+        if (!confirm('Удалить шаблон?')) return;
+        
+        try {
+            const response = await fetch(`/api/delete/${id}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken()
+                }
+            });
+            const result = await response.json();
+            
+            if (result.success) {
+                showMessage(result.message, 'success');
+                loadTemplates();
+            } else {
+                showMessage(result.message, 'error');
+            }
+        } catch (error) {
+            showMessage('Ошибка удаления', 'error');
+        }
+    }
+    
+    // Загрузка шаблона
+    document.getElementById('upload-template-btn').addEventListener('click', async () => {
+        const fileInput = document.getElementById('template-file');
+        const nameInput = document.getElementById('template-name');
+        const file = fileInput.files[0];
+        const name = nameInput.value.trim();
+        
+        if (!file) {
+            showMessage('Выберите файл .docx', 'error');
+            return;
+        }
+        
+        if (!name) {
+            showMessage('Введите название шаблона', 'error');
+            return;
+        }
+        
+        if (!file.name.endsWith('.docx')) {
+            showMessage('Файл должен быть в формате .docx', 'error');
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('name', name);
+        formData.append('file', file);
+        formData.append('document_type', selectedType);
+        
+        showMessage('Загрузка шаблона...', 'success');
+        
+        try {
+            const response = await fetch('/api/upload/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken()
+                },
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showMessage(result.message, 'success');
+                fileInput.value = '';
+                nameInput.value = '';
+                loadTemplates();
+            } else {
+                showMessage(result.message || 'Ошибка загрузки', 'error');
+            }
+        } catch (error) {
+            showMessage('Ошибка: ' + error.message, 'error');
+        }
+    });
+    
+    // Загрузка Excel
+    document.getElementById('excel-file').addEventListener('change', (e) => {
+        excelFile = e.target.files[0];
+        if (excelFile) {
+            showMessage(`Выбран: ${excelFile.name}`, 'success');
+        }
+        checkReady();
+    });
+    
+    // Генерация
+    document.getElementById('generate-btn').addEventListener('click', async () => {
+        if (!selectedTemplateId || !excelFile) return;
+        
+        const formData = new FormData();
+        formData.append('template_id', selectedTemplateId);
+        formData.append('document_type', selectedType);
+        formData.append('excel_file', excelFile);
+        
+        document.getElementById('loading').style.display = 'block';
+        const btn = document.getElementById('generate-btn');
+        btn.disabled = true;
+        
+        try {
+            const response = await fetch('/api/generate/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken()
+                },
+                body: formData
+            });
+            
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                
+                const disposition = response.headers.get('Content-Disposition');
+                let filename = 'документы.zip';
+                if (disposition && disposition.includes('filename=')) {
+                    const match = disposition.match(/filename="?([^"]+)"?/);
+                    if (match) filename = match[1];
+                }
+                
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                
+                showMessage('✅ Документы успешно сгенерированы!', 'success');
+            } else {
+                const error = await response.json();
+                showMessage('Ошибка: ' + (error.message || error), 'error');
+            }
+        } catch (error) {
+            showMessage('Ошибка: ' + error.message, 'error');
+        } finally {
+            document.getElementById('loading').style.display = 'none';
+            btn.disabled = false;
+        }
+    });
+    
+    function checkReady() {
+        const btn = document.getElementById('generate-btn');
+        btn.disabled = !(selectedTemplateId && excelFile);
+    }
+    
+    function showMessage(text, type) {
+        const msgDiv = document.getElementById('message');
+        msgDiv.textContent = text;
+        msgDiv.className = `message ${type}`;
+        msgDiv.style.display = 'block';
+        
+        setTimeout(() => {
+            msgDiv.style.display = 'none';
+        }, 3000);
+    }
+    
+    // Загружаем шаблоны при загрузке страницы
+    loadTemplates();
+</script>
+{% endblock %}
