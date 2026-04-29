@@ -1,0 +1,35 @@
+# Виртуальное окружение
+venv/
+venv311/
+env/
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# База данных
+*.sqlite3
+db.sqlite3
+
+# Логи
+logs/
+*.log
+
+# Медиа-файлы
+media/
+staticfiles/
+
+# Настройки с секретами
+.env
+*.env
+
+# IDE
+.vscode/
+.idea/
+
+# Django
+*.pot
+local_settings.py

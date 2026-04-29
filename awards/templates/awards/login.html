@@ -1,0 +1,153 @@
+{% extends 'awards/base.html' %}
+
+{% block title %}Вход - Генератор документов{% endblock %}
+
+{% block extra_css %}
+<style>
+    .login-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: calc(100vh - 64px);
+    }
+    
+    .login-card {
+        background: #FFFFFF;
+        border-radius: 16px;
+        padding: 40px;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        border: 1px solid #E2E8F0;
+    }
+    
+    .login-header {
+        text-align: center;
+        margin-bottom: 32px;
+    }
+    
+    .login-icon {
+        width: 48px;
+        height: 48px;
+        background: #2563EB;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
+        color: white;
+        font-weight: 600;
+        font-size: 20px;
+    }
+    
+    .login-header h2 {
+        font-size: 24px;
+        font-weight: 600;
+        color: #1A2A3A;
+        margin-bottom: 8px;
+    }
+    
+    .login-header p {
+        font-size: 14px;
+        color: #6B7A8A;
+    }
+    
+    .form-group {
+        margin-bottom: 24px;
+    }
+    
+    label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #1A2A3A;
+    }
+    
+    input[type="password"] {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1px solid #CBD5E1;
+        border-radius: 10px;
+        font-size: 14px;
+        font-family: 'Inter', sans-serif;
+        transition: all 0.2s;
+        background: #FFFFFF;
+    }
+    
+    input[type="password"]:focus {
+        outline: none;
+        border-color: #2563EB;
+        box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+    
+    .btn-login {
+        width: 100%;
+        background: #2563EB;
+        color: white;
+        border: none;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .btn-login:hover {
+        background: #1D4ED8;
+        transform: translateY(-1px);
+    }
+    
+    .error-message {
+        background: #FEF2F2;
+        color: #DC2626;
+        padding: 12px 16px;
+        border-radius: 10px;
+        margin-bottom: 24px;
+        font-size: 14px;
+        text-align: center;
+        border: 1px solid #FECACA;
+    }
+    
+    .info {
+        text-align: center;
+        margin-top: 24px;
+        font-size: 12px;
+        color: #94A3B8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="login-icon">🔐</div>
+            <h2>Вход в систему</h2>
+            <p>Введите пароль для доступа</p>
+        </div>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="error-message">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" name="password" placeholder="Введите пароль" autofocus required>
+            </div>
+            <button type="submit" class="btn-login">Войти</button>
+        </form>
+        
+        <div class="info">
+            Обратитесь к администратору для получения пароля
+        </div>
+    </div>
+</div>
+{% endblock %}
