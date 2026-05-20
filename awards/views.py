@@ -25,7 +25,7 @@ def login_required(view_func):
 # ========== ФУНКЦИЯ ДЛЯ ЗАМЕНЫ С СОХРАНЕНИЕМ ФОРМАТИРОВАНИЯ ==========
 def replace_in_paragraph(paragraph, data):
     """
-    Заменяет плейсхолдеры в параграфе с сохранением форматирования.
+    Заменяет плейсхолдеры в параграфе с сохранением ТОЧНОГО регистра из Excel.
     """
     # Сохраняем форматирование первого run
     if not paragraph.runs:
@@ -52,13 +52,15 @@ def replace_in_paragraph(paragraph, data):
     if not needs_replace:
         return
     
-    # Заменяем все плейсхолдеры
+    # Заменяем все плейсхолдеры, СОХРАНЯЯ регистр из data
     new_text = full_text
     for key, value in data.items():
         placeholder = f"{{{{{key}}}}}"
         if placeholder in new_text:
-            new_text = new_text.replace(placeholder, str(value))
-            print(f"   Замена: {placeholder} -> {value}")
+            # Просто преобразуем в строку, НЕ МЕНЯЯ регистр
+            str_value = str(value) if value is not None else ""
+            new_text = new_text.replace(placeholder, str_value)
+            print(f"   Замена: {placeholder} -> {str_value} (регистр сохранён)")
     
     # Очищаем параграф и создаём новый run с сохранением форматирования
     paragraph.clear()
@@ -75,24 +77,6 @@ def replace_in_paragraph(paragraph, data):
         new_run.font.italic = italic
     if underline:
         new_run.font.underline = underline
-
-
-def replace_in_document(doc, data):
-    """
-    Заменяет плейсхолдеры во всём документе с сохранением форматирования
-    """
-    # Заменяем в параграфах
-    for paragraph in doc.paragraphs:
-        replace_in_paragraph(paragraph, data)
-    
-    # Заменяем в таблицах
-    for table in doc.tables:
-        for row in table.rows:
-            for cell in row.cells:
-                for paragraph in cell.paragraphs:
-                    replace_in_paragraph(paragraph, data)
-    
-    return doc
 
 # ========== СТРАНИЦЫ ==========
 
@@ -216,11 +200,12 @@ def generate_view(request):
             # Применяем склонение
             processed_data = process_data_with_inflection(raw_data)
             
-            # ========== ЗАГРУЖАЕМ ШАБЛОН ИЗ БИНАРНЫХ ДАННЫХ В БД ==========
+            # === КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: исправляем регистр после склонения ===
+            processed_data = fix_names_case(processed_data)
+            
             # Создаём временный файл в памяти из бинарных данных
             template_file = io.BytesIO(template.file_data)
             doc = Document(template_file)
-            # ============================================================
             
             # Заменяем плейсхолдеры с сохранением форматирования
             doc = replace_in_document(doc, processed_data)
@@ -239,7 +224,7 @@ def generate_view(request):
                 ip_address=request.META.get('REMOTE_ADDR', '')
             )
         
-        # Формируем ответ (как и раньше)
+        # Формируем ответ
         if len(output_streams) == 1:
             stream, data = output_streams[0]
             response = HttpResponse(
@@ -272,6 +257,73 @@ def generate_view(request):
         import traceback
         traceback.print_exc()
         return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+
+def fix_names_case(data):
+    """
+    Исправляет регистр для полей Фамилия, Имя, Отчество
+    Даже если они уже были изменены склонением
+    """
+    for field in ['Фамилия', 'Имя', 'Отчество']:
+        if field in data and data[field]:
+            value = str(data[field])
+            if len(value) == 1:
+                data[field] = value.upper()
+            else:
+                # Первая буква заглавная, остальные как есть (уже строчные)
+                data[field] = value[0].upper() + value[1:]
+    return data
+
+
+def replace_in_paragraph(paragraph, data):
+    """
+    Заменяет плейсхолдеры, сохраняя форматирование и регистр
+    """
+    text = paragraph.text
+    
+    # Проверяем, есть ли плейсхолдеры
+    has_placeholder = False
+    for key in data:
+        if f'{{{{{key}}}}}' in text:
+            has_placeholder = True
+            break
+    
+    if not has_placeholder:
+        return
+    
+    # Выполняем замену
+    new_text = text
+    for key, value in data.items():
+        placeholder = f'{{{{{key}}}}}'
+        if placeholder in new_text:
+            value_str = str(value) if value is not None else ''
+            new_text = new_text.replace(placeholder, value_str)
+    
+    # Меняем текст в первом run (сохраняем форматирование)
+    if paragraph.runs:
+        paragraph.runs[0].text = new_text
+        for run in paragraph.runs[1:]:
+            run.text = ''
+    else:
+        paragraph.add_run(new_text)
+
+
+def replace_in_document(doc, data):
+    """
+    Заменяет плейсхолдеры во всём документе
+    """
+    # Заменяем в параграфах
+    for paragraph in doc.paragraphs:
+        replace_in_paragraph(paragraph, data)
+    
+    # Заменяем в таблицах
+    for table in doc.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                for paragraph in cell.paragraphs:
+                    replace_in_paragraph(paragraph, data)
+    
+    return doc
     
 @require_http_methods(["POST"])
 def upload_template_view(request):
