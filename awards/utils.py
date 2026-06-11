@@ -32,8 +32,15 @@ CASE_MAP = {
     'loct': 'loct',   # Предложный
 }
 
-def inflect_word(word, target_case):
-    """Склоняет слово в нужный падеж"""
+def inflect_word(word, target_case, gender=None):
+    """
+    Склоняет слово в нужный падеж с учётом пола.
+    
+    Args:
+        word: слово для склонения
+        target_case: падеж (nomn, gent, datv, accs, ablt, loct)
+        gender: 'male' или 'female' (опционально)
+    """
     if not MORPH_AVAILABLE or not word or not isinstance(word, str):
         return word
     
@@ -47,7 +54,20 @@ def inflect_word(word, target_case):
             
             if clean_word:
                 parsed = morph.parse(clean_word)[0]
-                inflected = parsed.inflect({target_case})
+                
+                # Пытаемся найти форму с правильным родом
+                inflected = None
+                if gender:
+                    gender_tag = 'masc' if gender == 'male' else 'femn'
+                    for form in parsed.lexeme:
+                        tag_str = str(form.tag)
+                        if target_case in tag_str and gender_tag in tag_str:
+                            inflected = form
+                            break
+                
+                # Если не нашли форму с родом, пробуем обычное склонение
+                if not inflected:
+                    inflected = parsed.inflect({target_case})
                 
                 if inflected:
                     inflected_words.append(inflected.word + punctuation)
@@ -62,33 +82,62 @@ def inflect_word(word, target_case):
         return word
 
 def process_data_with_inflection(data_dict):
-    """Обрабатывает данные, склоняя поля с суффиксами падежей"""
+    """
+    Обрабатывает данные, склоняя поля с суффиксами падежей.
+    Пол используется ТОЛЬКО из столбца 'Пол' в Excel.
+    """
     if not MORPH_AVAILABLE:
         print("⚠️ Склонение недоступно (pymorphy3 не установлен)")
         return data_dict
     
-    processed_data = {}
+    processed_data = data_dict.copy()  # Сохраняем все исходные данные
     
+    # === ОПРЕДЕЛЯЕМ ПОЛ ТОЛЬКО ИЗ EXCEL ===
+    gender = None
+    
+    # Проверяем поле 'Пол' в данных Excel
+    if 'Пол' in data_dict and data_dict['Пол']:
+        raw_gender = str(data_dict['Пол']).lower().strip()
+        if raw_gender in ['м', 'male', 'мужской', 'муж', 'm', 'man', '1']:
+            gender = 'male'
+            print(f"  [DEBUG] Пол из Excel: '{data_dict['Пол']}' -> male")
+        elif raw_gender in ['ж', 'female', 'женский', 'жен', 'f', 'woman', '2']:
+            gender = 'female'
+            print(f"  [DEBUG] Пол из Excel: '{data_dict['Пол']}' -> female")
+        else:
+            print(f"  [ОШИБКА] Нераспознанное значение пола в Excel: '{data_dict['Пол']}'")
+            print(f"  Используйте: м, мужской, male, ж, женский, female")
+            gender = 'male'  # Значение по умолчанию
+    else:
+        print(f"  [ПРЕДУПРЕЖДЕНИЕ] Столбец 'Пол' отсутствует в Excel! Используем мужской род по умолчанию.")
+        gender = 'male'  # Значение по умолчанию
+    
+    # Добавляем пол в обработанные данные
+    processed_data['Пол'] = 'male' if gender == 'male' else 'female'
+    
+    # Обрабатываем каждый ключ в данных
     for key, value in data_dict.items():
         # Ищем суффиксы падежей в названии столбца
         match = re.match(r'(.+)_(nomn|gent|datv|accs|ablt|loct)$', key.lower())
         
-        if match and isinstance(value, str):
-            base_name = match.group(1)  # Оригинальное имя с сохранением регистра?
+        if match and isinstance(value, str) and value:
+            base_name = match.group(1)
             case_suffix = match.group(2)
             target_case = CASE_MAP.get(case_suffix)
             
             if target_case:
-                inflected_value = inflect_word(value, target_case)
-                # Сохраняем оригинальное имя поля (с большой буквы, как в Excel)
-                original_key = key.rsplit('_', 1)[0]  # Берём оригинальное имя без суффикса
+                # Передаём пол в функцию склонения
+                inflected_value = inflect_word(value, target_case, gender)
+                # Сохраняем оригинальное имя поля без суффикса
+                original_key = key.rsplit('_', 1)[0]
                 processed_data[original_key] = inflected_value
-                print(f"   Склоняем: '{value}' -> '{inflected_value}' (столбец: {key})")
+                print(f"   Склоняем: '{value}' -> '{inflected_value}' (столбец: {key}, пол: {gender})")
             else:
                 processed_data[key] = value
         else:
-            # Если столбец без суффикса, добавляем как есть (сохраняем оригинальное имя)
-            processed_data[key] = value
+            # Если столбец без суффикса, оставляем как есть
+            # (но уже скопировано в processed_data в начале функции)
+            pass
     
     return processed_data
 

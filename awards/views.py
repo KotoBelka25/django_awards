@@ -265,7 +265,6 @@ def fix_names_case(data):
     Даже если они уже были изменены склонением
     """
     for field in ['Фамилия', 'Имя', 'Отчество']:
-        if field in data and data[field]:
             value = str(data[field])
             if len(value) == 1:
                 data[field] = value.upper()

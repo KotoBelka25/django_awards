@@ -119,6 +119,20 @@
         font-size: 14px;
     }
     
+    .new-feature {
+        background: #EFF6FF;
+        border-left: 4px solid #3B82F6;
+        padding: 16px;
+        margin: 16px 0;
+        border-radius: 8px;
+        font-size: 14px;
+        border: 1px solid #BFDBFE;
+    }
+    
+    .new-feature strong {
+        color: #1E40AF;
+    }
+    
     ul, ol {
         margin-left: 24px;
         margin-bottom: 16px;
@@ -187,9 +201,7 @@
         
         <div class="code-block">
             <strong>Пример меток:</strong><br><br>
-            &#123;&#123;name&#125;&#125; — ФИО<br>
-            &#123;&#123;position&#125;&#125; — должность<br>
-            &#123;&#123;organization&#125;&#125; — организация<br>
+            &#123;&#123;name&#125;&#125; — ФИО (в именительном падеже)<br>
             &#123;&#123;amount&#125;&#125; — сумма<br>
             &#123;&#123;date&#125;&#125; — дата
         </div>
@@ -210,8 +222,6 @@
             <thead>
                 <tr>
                     <th>name</th>
-                    <th>position</th>
-                    <th>organization</th>
                     <th>amount</th>
                     <th>date</th>
                 </tr>
@@ -219,15 +229,11 @@
             <tbody>
                 <tr>
                     <td>Иван Петров</td>
-                    <td>Главный инженер</td>
-                    <td>ООО "ТехноСервис"</td>
                     <td>1500</td>
                     <td>15.05.2024</td>
                 </tr>
                 <tr>
                     <td>Анна Сидорова</td>
-                    <td>Учитель математики</td>
-                    <td>МБОУ СОШ №15</td>
                     <td>3200</td>
                     <td>20.05.2024</td>
                 </tr>
@@ -236,6 +242,56 @@
         
         <div class="success">
             Для каждой строки из Excel будет создан отдельный документ Word
+        </div>
+    </div>
+    
+    <div class="section">
+        <h2>Определение пола для склонения ФИО</h2>
+        
+        <div class="new-feature">
+            В Excel-файле необходимо добавить столбец с определением пола (женский или мужской). При склонении ФИО эти данные будут учитываться для выбора правильных окончаний.
+        </div>
+        
+        <p><strong>Как это работает:</strong></p>
+        <ul>
+            <li>Добавьте в Excel‑файл столбец с названием <span class="inline-code">gender</span> или <span class="inline-code">пол</span>.</li>
+            <li>В каждой строке укажите значение: <span class="inline-code">мужской</span> или <span class="inline-code">женский</span>.</li>
+            <li>Система автоматически использует эту информацию для правильного склонения фамилии, имени и отчества.</li>
+        </ul>
+        
+        <table class="example-table">
+            <thead>
+                <tr>
+                    <th>name</th>
+                    <th>gender</th>
+                    <th>amount</th>
+                    <th>date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Иван Петров</td>
+                    <td>мужской</td>
+                    <td>1500</td>
+                    <td>15.05.2024</td>
+                </tr>
+                <tr>
+                    <td>Анна Сидорова</td>
+                    <td>женский</td>
+                    <td>3200</td>
+                    <td>20.05.2024</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="tip">
+            <strong>Совет:</strong> Поле <span class="inline-code">gender</span> обязательно для заполнения. Если столбец отсутствует или содержит пустые/некорректные значения, система вернёт ошибку валидации. Для мужчин проставьте «мужской», для женщин — «женский».
+        </div>
+        
+        <div class="success">
+            <strong>Пример склонения с учётом пола:</strong><br>
+            • Иван Петров (мужской) → в дательном падеже: <strong>Ивану Петрову</strong><br>
+            • Анна Сидорова (женский) → в дательном падеже: <strong>Анне Сидоровой</strong>
         </div>
     </div>
     
@@ -270,7 +326,7 @@
         </table>
         
         <div class="tip">
-            <strong>Совет:</strong> В шаблоне Word всегда используйте метку без суффикса — <span class="inline-code">&#123;&#123;name&#125;&#125;</span>
+            <strong>Совет:</strong> В шаблоне Word всегда используйте метку без суффикса — <span class="inline-code">&#123;&#123;name&#125;&#125;</span>. А в Excel добавьте столбец <span class="inline-code">gender</span> для указания пола.
         </div>
     </div>
     
@@ -286,7 +342,11 @@
         </div>
         
         <div class="warning">
-            <strong>Неправильное склонение</strong> — пишите слова в именительном падеже, система просклоняет сама
+            <strong>Неправильное склонение</strong> — проверьте, что в Excel заполнен столбец <span class="inline-code">gender</span> с правильным значением (мужской/женский)
+        </div>
+        
+        <div class="warning">
+            <strong>Ошибка валидации Excel</strong> — убедитесь, что столбец <span class="inline-code">gender</span> существует и заполнен для всех строк
         </div>
     </div>
     
